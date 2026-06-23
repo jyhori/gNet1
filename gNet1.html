@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Chat (Net 1)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #1e1e2f;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #eee;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        #app {
+            width: 800px;
+            max-width: 100%;
+            background: #2a2a3e;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+        }
+        h1 {
+            font-size: 28px;
+            margin-bottom: 4px;
+            color: #00d4ff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+        .sub {
+            color: #aaa;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+        .user-info {
+            background: #1e1e30;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+        }
+        .user-info span {
+            color: #ccc;
+        }
+        .user-info .id {
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        .user-info input[type="text"] {
+            background: #111122;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 6px;
+            width: 130px;
+        }
+        .user-info button {
+            background: #3a6ea5;
+            border: none;
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .user-info button:hover {
+            background: #4d8ac9;
+        }
+        .init {
+            color: #8f8;
+            font-size: 14px;
+            margin-bottom: 12px;
+            background: #1e2a1e;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border-left: 4px solid #0f0;
+        }
+        #chatContainer {
+            background: #111122;
+            border-radius: 10px;
+            height: 400px;
+            overflow-y: auto;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #chatContainer::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chatContainer::-webkit-scrollbar-track {
+            background: #1a1a2e;
+        }
+        #chatContainer::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+        .msg {
+            padding: 8px 12px;
+            border-radius: 10px;
+            max-width: 75%;
+            word-wrap: break-word;
+            background: #222244;
+            border: 1px solid #333366;
+            align-self: flex-start;
+        }
+        .msg-left {
+            align-self: flex-start;
+            background: #1a3a2a;
+            border-color: #2a6a4a;
+        }
+        .msg-right {
+            align-self: flex-end;
+            background: #3a1a2a;
+            border-color: #6a2a4a;
+        }
+        .msg-center {
+            align-self: center;
+            background: #2a2a4a;
+            border-color: #4a4a7a;
+            max-width: 85%;
+        }
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #aac;
+            margin-bottom: 2px;
+        }
+        .msg-header img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid #555;
+        }
+        .msg-header .name {
+            font-weight: bold;
+            color: #cce;
+        }
+        .msg-header .id-badge {
+            color: #888;
+            font-size: 11px;
+        }
+        .msg-number {
+            color: #6a6a9a;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        .msg-text {
+            margin-top: 4px;
+            font-size: 15px;
+        }
+        .input-area {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .input-area input[type="text"] {
+            flex: 1;
+            background: #111122;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+        .input-area button {
+            background: #3a6ea5;
+            border: none;
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .input-area button:hover {
+            background: #4d8ac9;
+        }
+        .more-btn {
+            background: transparent;
+            border: 1px solid #666;
+            color: #aaa;
+            padding: 4px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .more-btn:hover {
+            background: #333366;
+            border-color: #8888cc;
+            color: #fff;
+        }
+        /* Modal */
+        #moreModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        #moreModal .modal-box {
+            background: #2a2a40;
+            border-radius: 16px;
+            padding: 24px 28px;
+            width: 460px;
+            max-width: 90%;
+            border: 1px solid #555577;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        }
+        #moreModal .modal-box h2 {
+            margin-bottom: 16px;
+            color: #ffcc66;
+        }
+        #moreModal .modal-box label {
+            display: block;
+            margin: 10px 0 4px;
+            color: #ccc;
+        }
+        #moreModal .modal-box input[type="password"],
+        #moreModal .modal-box input[type="number"] {
+            width: 100%;
+            padding: 8px 12px;
+            background: #111122;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 8px;
+        }
+        #moreModal .modal-box .error {
+            color: #ff6666;
+            font-size: 14px;
+            margin-left: 8px;
+        }
+        #moreModal .modal-box .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        #moreModal .modal-box .actions button {
+            background: #3a5a7a;
+            border: none;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        #moreModal .modal-box .actions button:hover {
+            background: #5a7a9a;
+        }
+        #moreModal .modal-box .actions .danger {
+            background: #7a3a3a;
+        }
+        #moreModal .modal-box .actions .danger:hover {
+            background: #9a4a4a;
+        }
+        #moreModal .modal-box .back-btn {
+            margin-top: 16px;
+            background: #444466;
+            border: none;
+            color: #fff;
+            padding: 6px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #moreModal .modal-box .back-btn:hover {
+            background: #666688;
+        }
+        /* Ban message */
+        #bannedMessage {
+            background: #2a0a0a;
+            border: 2px solid #ff3333;
+            border-radius: 16px;
+            padding: 30px 24px;
+            text-align: center;
+            color: #ff4444;
+        }
+        #bannedMessage h1 {
+            color: #ff2222;
+            text-shadow: 0 0 20px #ff0000;
+            font-size: 32px;
+            margin-bottom: 16px;
+        }
+        #bannedMessage p {
+            font-size: 18px;
+            color: #ff8888;
+            margin: 10px 0;
+        }
+        #bannedMessage .ip {
+            color: #ffaa66;
+            font-weight: bold;
+            font-size: 20px;
+        }
+        #mainInterface {
+            display: block;
+        }
+        .hidden {
+            display: none !important;
+        }
+        #displayPanel label {
+    display: block;
+    margin: 10px 0 4px;
+    color: #ccc;
+    font-size: 14px;
+}
+#displayPanel input[type="text"],
+#displayPanel input[type="number"],
+#displayPanel select {
+    width: 100%;
+    padding: 8px 12px;
+    background: #111122;
+    border: 1px solid #444;
+    color: #fff;
+    border-radius: 8px;
+}
+#displayPanel input[type="number"] {
+    width: auto;
+}
+#colorPreview {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid #555;
+    background: rgb(255,255,255);
+    flex-shrink: 0;
+}
+#triggersList {
+    max-height: 80px;
+    overflow-y: auto;
+}
+#triggersList::-webkit-scrollbar {
+    width: 4px;
+}
+#triggersList::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+#triggersList::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 4px;
+}
+    /* Прокрутка для Display панели */
+#displayPanel {
+    max-height: 500px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+#displayPanel::-webkit-scrollbar {
+    width: 4px;
+}
+#displayPanel::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+#displayPanel::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 4px;
+}
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Бан-сообщение -->
+        <div id="bannedMessage" style="display:none;">
+            <h1>YOU HAVE PERMANENTLY BANNED, THIEF! 💀☠️</h1>
+            <p>You fucking bitch, you just need a an ambulance, you fool, idiot, you just dumb idiot, stupid you baby.</p>
+            <p>YOUR IP ADDRESS: <span class="ip" id="banIp">0.0.0.0</span></p>
+        </div>
+
+        <!-- Основной интерфейс -->
+        <div id="mainInterface">
+            <h1>Global Chat (Net 1)</h1>
+            <div class="sub">Make sure you have internet access.</div>
+
+            <div class="user-info">
+                <span>User id: <span class="id" id="userIdDisplay">66</span></span>
+                <span>User nickname: <input type="text" id="nicknameInput" placeholder="введите ник" /></span>
+                <span>User avatar: <input type="text" id="avatarInput" placeholder="URL аватара" /></span>
+                <button id="confirmBtn">Confirm</button>
+            </div>
+
+            <div class="init" id="initMessage">[1] Init... System: Global Chat is loaded.</div>
+
+            <div id="chatContainer"></div>
+
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Type text ..." />
+                <button id="sendBtn">Send</button>
+                <button class="more-btn" id="moreBtn">More...</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно More -->
+<div id="moreModal">
+    <div class="modal-box">
+        <!-- Панель ввода пароля -->
+        <div id="morePasswordPanel">
+            <h2>More...</h2>
+            <label>Password:</label>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <input type="password" id="passwordInput" />
+                <span class="error" id="passwordError"></span>
+            </div>
+            <div style="margin-top:12px;">
+                <button id="passwordConfirmBtn">Confirm</button>
+                <button class="back-btn" id="moreBackBtn">Back</button>
+            </div>
+        </div>
+
+        <!-- Админ-панель -->
+        <div id="adminPanel" style="display:none;">
+            <h2>More</h2>
+            <label>Specify the user ID:</label>
+            <input type="number" id="targetUserId" value="" placeholder="ID пользователя" />
+            <p style="margin-top:14px; color:#ccc;">What you want do you want with this user?:</p>
+            <div class="actions">
+                <button id="deleteMessagesBtn">Delete all messages to him</button>
+                <button class="danger" id="deleteUserBtn">Delete him</button>
+                <button id="displayToHimBtn" style="background:#5a7a3a;">Display to him</button>
+            </div>
+            <button class="back-btn" id="adminBackBtn">Back</button>
+        </div>
+
+        <!-- Display панель -->
+        <div id="displayPanel" style="display:none;">
+            <h2>Display to him</h2>
+            
+            <label>Display text:</label>
+            <input type="text" id="displayText" style="width:100%; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px; margin-bottom:12px;" />
+            
+            <label>Display text to:</label>
+            <select id="displayPosition" style="width:100%; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px; margin-bottom:12px;">
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+                <option value="top">Top</option>
+                <option value="down">Down</option>
+                <option value="center" selected>Center</option>
+            </select>
+            
+            <label>Display text size:</label>
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <input type="number" id="displayWidth" placeholder="Width" style="flex:1; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px;" value="200" />
+                <input type="number" id="displayHeight" placeholder="Height" style="flex:1; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px;" value="100" />
+            </div>
+            
+            <label>Display text rotate:</label>
+            <input type="number" id="displayRotate" style="width:100%; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px; margin-bottom:12px;" value="0" />
+            
+            <label>Display text animation:</label>
+            <select id="displayAnimation" style="width:100%; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px; margin-bottom:12px;">
+                <option value="true">True</option>
+                <option value="false" selected>False</option>
+            </select>
+            
+            <label>Display text on a transparent background:</label>
+            <select id="displayTransparent" style="width:100%; padding:8px 12px; background:#111122; border:1px solid #444; color:#fff; border-radius:8px; margin-bottom:12px;">
+                <option value="true">True</option>
+                <option value="false" selected>False</option>
+            </select>
+            
+            <label>Background Color:</label>
+            <div style="background:#1e1e30; padding:12px; border-radius:8px; margin-bottom:12px;">
+                <div style="display:flex; gap:20px; align-items:center; margin-bottom:8px;">
+                    <div style="flex:1;">
+                        <label style="font-size:12px;">RGB:</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="number" id="colorR" value="255" min="0" max="255" style="width:60px; padding:4px; background:#111122; border:1px solid #444; color:#fff; border-radius:4px;" />
+                            <input type="number" id="colorG" value="255" min="0" max="255" style="width:60px; padding:4px; background:#111122; border:1px solid #444; color:#fff; border-radius:4px;" />
+                            <input type="number" id="colorB" value="255" min="0" max="255" style="width:60px; padding:4px; background:#111122; border:1px solid #444; color:#fff; border-radius:4px;" />
+                        </div>
+                    </div>
+                    <div id="colorPreview" style="width:40px; height:40px; border-radius:4px; border:1px solid #555; background:rgb(255,255,255);"></div>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px; margin-top:8px;">
+                    <span style="font-size:12px; color:#aaa;">Move cursor.</span>
+                    <div style="flex:1; height:20px; background:linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red); border-radius:4px; position:relative;">
+                        <div id="cursorPosition" style="position:absolute; top:-4px; width:8px; height:28px; background:white; border-radius:2px; left:50%; cursor:pointer;"></div>
+                    </div>
+                </div>
+                <div style="margin-top:4px; font-size:12px; color:#888;">
+                    Current RGB: <span id="currentRgb">255 255 255</span>
+                </div>
+            </div>
+            
+            <label>Animation</label>
+            <div style="background:#1e1e30; padding:12px; border-radius:8px; margin-bottom:12px;">
+                <button id="addTriggerMove" style="background:#3a5a7a; border:none; color:#fff; padding:6px 16px; border-radius:6px; cursor:pointer; margin-right:8px;">Trigger (Move) [Add]</button>
+                <button id="addTriggerRotate" style="background:#3a5a7a; border:none; color:#fff; padding:6px 16px; border-radius:6px; cursor:pointer;">Trigger (Rotate) [Add]</button>
+                <div id="triggersList" style="margin-top:8px; max-height:80px; overflow-y:auto;"></div>
+            </div>
+            
+            <label>Grid field</label>
+            <div style="background:#1e1e30; padding:12px; border-radius:8px; margin-bottom:16px; text-align:center; color:#666;">
+                ...
+            </div>
+            
+            <div style="display:flex; gap:10px;">
+                <button id="displayConfirmBtn" style="background:#3a6ea5; border:none; color:#fff; padding:8px 24px; border-radius:8px; cursor:pointer; font-weight:bold;">Confirm</button>
+                <button class="back-btn" id="displayBackBtn" style="background:#444466; border:none; color:#fff; padding:8px 24px; border-radius:8px; cursor:pointer;">Back</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script>
+    (function() {
+        // ---- Константы и ключи localStorage ----
+        const STORAGE_PREFIX = 'gNet1_';
+        const KEY_CURRENT_USER = STORAGE_PREFIX + 'currentUserId';
+        const KEY_NEXT_USER = STORAGE_PREFIX + 'nextUserId';
+        const KEY_USERS = STORAGE_PREFIX + 'users';
+        const KEY_MESSAGES = STORAGE_PREFIX + 'messages';
+        const KEY_BANNED = STORAGE_PREFIX + 'banned';
+
+        const START_ID = 66;
+        const ADMIN_PASSWORD = 'moredata0hu';
+
+        // ---- DOM-элементы ----
+        const userIdDisplay = document.getElementById('userIdDisplay');
+        const nicknameInput = document.getElementById('nicknameInput');
+        const avatarInput = document.getElementById('avatarInput');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const initMessage = document.getElementById('initMessage');
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const moreBtn = document.getElementById('moreBtn');
+        const moreModal = document.getElementById('moreModal');
+        const morePasswordPanel = document.getElementById('morePasswordPanel');
+        const adminPanel = document.getElementById('adminPanel');
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordError = document.getElementById('passwordError');
+        const passwordConfirmBtn = document.getElementById('passwordConfirmBtn');
+        const moreBackBtn = document.getElementById('moreBackBtn');
+        const adminBackBtn = document.getElementById('adminBackBtn');
+        const targetUserIdInput = document.getElementById('targetUserId');
+        const deleteMessagesBtn = document.getElementById('deleteMessagesBtn');
+        const deleteUserBtn = document.getElementById('deleteUserBtn');
+        const bannedMessageDiv = document.getElementById('bannedMessage');
+        const banIpSpan = document.getElementById('banIp');
+        const mainInterface = document.getElementById('mainInterface');
+        const displayPanel = document.getElementById('displayPanel');
+        const displayToHimBtn = document.getElementById('displayToHimBtn');
+        const displayConfirmBtn = document.getElementById('displayConfirmBtn');
+        const displayBackBtn = document.getElementById('displayBackBtn');
+        const displayText = document.getElementById('displayText');
+        const displayPosition = document.getElementById('displayPosition');
+        const displayWidth = document.getElementById('displayWidth');
+        const displayHeight = document.getElementById('displayHeight');
+        const displayRotate = document.getElementById('displayRotate');
+        const displayAnimation = document.getElementById('displayAnimation');
+        const displayTransparent = document.getElementById('displayTransparent');
+        const colorR = document.getElementById('colorR');
+        const colorG = document.getElementById('colorG');
+        const colorB = document.getElementById('colorB');
+        const colorPreview = document.getElementById('colorPreview');
+        const currentRgb = document.getElementById('currentRgb');
+        const cursorPosition = document.getElementById('cursorPosition');
+        const triggersList = document.getElementById('triggersList');
+        const addTriggerMove = document.getElementById('addTriggerMove');
+        const addTriggerRotate = document.getElementById('addTriggerRotate');
+
+        // ---- Данные ----
+        let currentUserId = null;
+        let nextUserId = null;
+        let users = {};
+        let messages = [];
+        let banned = [];
+        let displayTriggers = [];
+
+        // ---- Вспомогательные функции ----
+        function loadData() {
+            const cur = localStorage.getItem(KEY_CURRENT_USER);
+            const next = localStorage.getItem(KEY_NEXT_USER);
+            const usersStr = localStorage.getItem(KEY_USERS);
+            const messagesStr = localStorage.getItem(KEY_MESSAGES);
+            const bannedStr = localStorage.getItem(KEY_BANNED);
+
+            currentUserId = cur ? parseInt(cur, 10) : null;
+            nextUserId = next ? parseInt(next, 10) : null;
+            users = usersStr ? JSON.parse(usersStr) : {};
+            messages = messagesStr ? JSON.parse(messagesStr) : [];
+            banned = bannedStr ? JSON.parse(bannedStr) : [];
+
+            if (currentUserId === null || currentUserId === undefined) {
+                if (nextUserId === null || nextUserId === undefined) {
+                    nextUserId = START_ID;
+                }
+                currentUserId = nextUserId;
+                nextUserId += 1;
+                if (!users[currentUserId]) {
+                    users[currentUserId] = { nickname: '', avatar: '' };
+                }
+                saveData();
+            } else {
+                if (!users[currentUserId]) {
+                    users[currentUserId] = { nickname: '', avatar: '' };
+                    saveData();
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(KEY_CURRENT_USER, String(currentUserId));
+            localStorage.setItem(KEY_NEXT_USER, String(nextUserId));
+            localStorage.setItem(KEY_USERS, JSON.stringify(users));
+            localStorage.setItem(KEY_MESSAGES, JSON.stringify(messages));
+            localStorage.setItem(KEY_BANNED, JSON.stringify(banned));
+        }
+
+        function generateRandomIP() {
+            const parts = [];
+            for (let i = 0; i < 4; i++) {
+                parts.push(Math.floor(Math.random() * 256));
+            }
+            return parts.join('.');
+        }
+
+        function isBanned(id) {
+            return banned.includes(id);
+        }
+
+        // ---- Рендеринг сообщений ----
+        function renderMessages() {
+            chatContainer.innerHTML = '';
+            if (!messages.length) {
+                return;
+            }
+            const sorted = [...messages].sort((a, b) => a.msgNumber - b.msgNumber);
+            for (const msg of sorted) {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = 'msg';
+
+                const isOwn = (msg.id === currentUserId);
+                const hasNick = msg.nickname && msg.nickname.trim() !== '';
+                const hasAvatar = msg.avatar && msg.avatar.trim() !== '';
+
+                if (isOwn) {
+                    msgDiv.classList.add('msg-left');
+                } else {
+                    if (hasNick && hasAvatar) {
+                        msgDiv.classList.add('msg-center');
+                    } else {
+                        msgDiv.classList.add('msg-right');
+                    }
+                }
+
+                const header = document.createElement('div');
+                header.className = 'msg-header';
+
+                if (msg.avatar && msg.avatar.trim() !== '') {
+                    const img = document.createElement('img');
+                    img.src = msg.avatar;
+                    img.alt = 'avatar';
+                    img.onerror = function() { this.style.display = 'none'; };
+                    header.appendChild(img);
+                }
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'name';
+                nameSpan.textContent = msg.nickname && msg.nickname.trim() !== '' ? msg.nickname : 'Anonymous';
+                header.appendChild(nameSpan);
+
+                const idSpan = document.createElement('span');
+                idSpan.className = 'id-badge';
+                idSpan.textContent = `(id:${msg.id})`;
+                header.appendChild(idSpan);
+
+                msgDiv.appendChild(header);
+
+                const numDiv = document.createElement('div');
+                numDiv.className = 'msg-number';
+                numDiv.textContent = `message [${msg.msgNumber}]:`;
+                msgDiv.appendChild(numDiv);
+
+                const textDiv = document.createElement('div');
+                textDiv.className = 'msg-text';
+                textDiv.textContent = msg.text;
+                msgDiv.appendChild(textDiv);
+
+                chatContainer.appendChild(msgDiv);
+            }
+
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // ---- Обновление интерфейса пользователя ----
+        function updateUserUI() {
+            userIdDisplay.textContent = currentUserId;
+            const user = users[currentUserId] || { nickname: '', avatar: '' };
+            nicknameInput.value = user.nickname || '';
+            avatarInput.value = user.avatar || '';
+        }
+
+        // ---- Проверка бана при загрузке ----
+        function checkBanAndShow() {
+            if (isBanned(currentUserId)) {
+                mainInterface.style.display = 'none';
+                bannedMessageDiv.style.display = 'block';
+                banIpSpan.textContent = generateRandomIP();
+                return true;
+            } else {
+                mainInterface.style.display = 'block';
+                bannedMessageDiv.style.display = 'none';
+                return false;
+            }
+        }
+
+        // ---- Инициализация приложения ----
+        function initApp() {
+            loadData();
+            if (checkBanAndShow()) {
+                return;
+            }
+            updateUserUI();
+            renderMessages();
+            initMessage.textContent = '[1] Init... System: Global Chat is loaded.';
+        }
+
+        // ---- Отправка сообщения ----
+        function sendMessage() {
+            if (isBanned(currentUserId)) {
+                alert('You are banned!');
+                return;
+            }
+            const text = messageInput.value.trim();
+            if (text === '') return;
+
+            const user = users[currentUserId] || { nickname: '', avatar: '' };
+            const msgNumber = messages.length + 1;
+            const newMsg = {
+                id: currentUserId,
+                nickname: user.nickname || '',
+                avatar: user.avatar || '',
+                text: text,
+                msgNumber: msgNumber
+            };
+            messages.push(newMsg);
+            saveData();
+            renderMessages();
+            messageInput.value = '';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // ---- Подтверждение ника и аватара ----
+        function confirmProfile() {
+            if (isBanned(currentUserId)) {
+                alert('You are banned!');
+                return;
+            }
+            const nickname = nicknameInput.value.trim();
+            const avatar = avatarInput.value.trim();
+            if (!users[currentUserId]) {
+                users[currentUserId] = { nickname: '', avatar: '' };
+            }
+            users[currentUserId].nickname = nickname;
+            users[currentUserId].avatar = avatar;
+            saveData();
+            renderMessages();
+        }
+
+        // ---- More... функционал ----
+        function openMoreModal() {
+            moreModal.style.display = 'flex';
+            morePasswordPanel.style.display = 'block';
+            adminPanel.style.display = 'none';
+            displayPanel.style.display = 'none';
+            passwordInput.value = '';
+            passwordError.textContent = '';
+            targetUserIdInput.value = '';
+        }
+
+        function closeMoreModal() {
+            moreModal.style.display = 'none';
+            morePasswordPanel.style.display = 'block';
+            adminPanel.style.display = 'none';
+            displayPanel.style.display = 'none';
+        }
+
+        function handlePasswordConfirm() {
+            const pwd = passwordInput.value;
+            if (pwd === ADMIN_PASSWORD) {
+                morePasswordPanel.style.display = 'none';
+                adminPanel.style.display = 'block';
+                passwordError.textContent = '';
+            } else {
+                passwordError.textContent = 'Invalid password.';
+            }
+        }
+
+        // ---- Админские действия ----
+        function deleteAllMessagesOfUser() {
+            const targetId = parseInt(targetUserIdInput.value, 10);
+            if (isNaN(targetId) || targetId < 0) {
+                alert('Please enter a valid user ID.');
+                return;
+            }
+            if (!users[targetId]) {
+                alert('User with this ID does not exist.');
+                return;
+            }
+            const before = messages.length;
+            messages = messages.filter(msg => msg.id !== targetId);
+            if (messages.length === before) {
+                alert('No messages from this user found.');
+            } else {
+                saveData();
+                renderMessages();
+                alert(`All messages from user ${targetId} have been deleted.`);
+            }
+        }
+
+        function deleteUser() {
+            const targetId = parseInt(targetUserIdInput.value, 10);
+            if (isNaN(targetId) || targetId < 0) {
+                alert('Please enter a valid user ID.');
+                return;
+            }
+            if (!users[targetId]) {
+                alert('User with this ID does not exist.');
+                return;
+            }
+            if (!banned.includes(targetId)) {
+                banned.push(targetId);
+                saveData();
+                messages = messages.filter(msg => msg.id !== targetId);
+                saveData();
+                renderMessages();
+                alert(`User ${targetId} has been permanently banned.`);
+                if (targetId === currentUserId) {
+                    location.reload();
+                }
+            } else {
+                alert('User is already banned.');
+            }
+        }
+
+        // ---- Display функционал ----
+        function openDisplayPanel() {
+            const targetId = parseInt(targetUserIdInput.value, 10);
+            if (isNaN(targetId) || targetId < 0 || !users[targetId]) {
+                alert('Please enter a valid user ID first.');
+                return;
+            }
+            
+            morePasswordPanel.style.display = 'none';
+            adminPanel.style.display = 'none';
+            displayPanel.style.display = 'block';
+            
+            displayText.value = '';
+            displayPosition.value = 'center';
+            displayWidth.value = '200';
+            displayHeight.value = '100';
+            displayRotate.value = '0';
+            displayAnimation.value = 'false';
+            displayTransparent.value = 'false';
+            colorR.value = '255';
+            colorG.value = '255';
+            colorB.value = '255';
+            displayTriggers = [];
+            updateTriggersList();
+            updateColorPreview();
+        }
+
+        function updateColorPreview() {
+            const r = parseInt(colorR.value) || 0;
+            const g = parseInt(colorG.value) || 0;
+            const b = parseInt(colorB.value) || 0;
+            colorPreview.style.background = `rgb(${r},${g},${b})`;
+            currentRgb.textContent = `${r} ${g} ${b}`;
+        }
+
+        function updateTriggersList() {
+            triggersList.innerHTML = displayTriggers.map((t, i) => 
+                `<div style="display:flex; justify-content:space-between; background:#111122; padding:4px 8px; border-radius:4px; margin-bottom:4px; font-size:12px;">
+                    <span>${t.type}</span>
+                    <button onclick="removeTrigger(${i})" style="background:#7a3a3a; border:none; color:#fff; padding:0 8px; border-radius:4px; cursor:pointer;">×</button>
+                </div>`
+            ).join('');
+        }
+
+        function removeTrigger(index) {
+            displayTriggers.splice(index, 1);
+            updateTriggersList();
+        }
+
+        function confirmDisplay() {
+    const targetId = parseInt(targetUserIdInput.value, 10);
+    if (isNaN(targetId) || targetId < 0 || !users[targetId]) {
+        alert('Invalid user ID.');
+        return;
+    }
+    
+    const text = displayText.value.trim();
+    if (!text) {
+        alert('Please enter display text.');
+        return;
+    }
+    
+    const displayData = {
+        targetId: targetId,
+        text: text,
+        position: displayPosition.value,
+        width: parseInt(displayWidth.value) || 200,
+        height: parseInt(displayHeight.value) || 100,
+        rotate: parseInt(displayRotate.value) || 0,
+        animation: displayAnimation.value === 'true',
+        transparent: displayTransparent.value === 'true',
+        color: {
+            r: parseInt(colorR.value) || 255,
+            g: parseInt(colorG.value) || 255,
+            b: parseInt(colorB.value) || 255
+        },
+        triggers: displayTriggers
+    };
+    
+    // Сохраняем displayData в localStorage для получателя
+    const displayKey = 'gNet1_display_' + targetId;
+    localStorage.setItem(displayKey, JSON.stringify(displayData));
+    
+    // Создаем сообщение в чате
+    const displayMsg = {
+        id: currentUserId,
+        nickname: 'SYSTEM',
+        avatar: '',
+        text: `📢 DISPLAY TO USER ${targetId}: "${text}" [Position: ${displayData.position}, Size: ${displayData.width}x${displayData.height}, Rotate: ${displayData.rotate}°, Animation: ${displayData.animation}]`,
+        msgNumber: messages.length + 1,
+        isDisplay: true,
+        displayData: displayData
+    };
+    
+    messages.push(displayMsg);
+    saveData();
+    renderMessages();
+    closeMoreModal();
+    alert(`Display message sent to user ${targetId}!`);
+    
+    // Если это текущий пользователь - сразу показываем
+    if (targetId === currentUserId) {
+        showDisplayOverlay(displayData);
+    }
+}
+
+// Функция для отображения оверлея
+function showDisplayOverlay(data) {
+    const overlay = document.createElement('div');
+    overlay.style.position = 'fixed';
+    overlay.style.top = '0';
+    overlay.style.left = '0';
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+    overlay.style.display = 'flex';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.zIndex = '9999';
+    overlay.style.pointerEvents = 'none';
+    overlay.style.background = data.transparent ? 'rgba(0,0,0,0.5)' : `rgb(${data.color.r},${data.color.g},${data.color.b})`;
+    overlay.style.color = data.transparent ? '#fff' : '#000';
+    
+    // Позиция
+    const positions = {
+        left: 'flex-start',
+        right: 'flex-end',
+        top: 'flex-start',
+        down: 'flex-end',
+        center: 'center'
+    };
+    const alignMap = {
+        left: 'flex-start',
+        right: 'flex-end',
+        top: 'center',
+        down: 'center',
+        center: 'center'
+    };
+    
+    overlay.style.alignItems = (data.position === 'top' || data.position === 'down') ? 'flex-start' : 'center';
+    if (data.position === 'top') overlay.style.alignItems = 'flex-start';
+    if (data.position === 'down') overlay.style.alignItems = 'flex-end';
+    
+    const textDiv = document.createElement('div');
+    textDiv.textContent = data.text;
+    textDiv.style.fontSize = Math.min(data.width, data.height) / 4 + 'px';
+    textDiv.style.padding = '20px';
+    textDiv.style.textAlign = 'center';
+    textDiv.style.transform = `rotate(${data.rotate}deg)`;
+    textDiv.style.width = data.width + 'px';
+    textDiv.style.height = data.height + 'px';
+    textDiv.style.display = 'flex';
+    textDiv.style.alignItems = 'center';
+    textDiv.style.justifyContent = 'center';
+    textDiv.style.fontWeight = 'bold';
+    textDiv.style.textShadow = '2px 2px 4px rgba(0,0,0,0.5)';
+    
+    // Анимация
+    if (data.animation) {
+        textDiv.style.animation = 'displayPulse 1s ease-in-out infinite';
+    }
+    
+    overlay.appendChild(textDiv);
+    
+    // Добавляем стиль анимации если её нет
+    if (!document.getElementById('displayAnimStyle')) {
+        const style = document.createElement('style');
+        style.id = 'displayAnimStyle';
+        style.textContent = `
+            @keyframes displayPulse {
+                0% { transform: scale(1) rotate(${data.rotate}deg); }
+                50% { transform: scale(1.1) rotate(${data.rotate}deg); }
+                100% { transform: scale(1) rotate(${data.rotate}deg); }
+            }
+            @keyframes displayMove {
+                0% { transform: translateX(-50px) rotate(${data.rotate}deg); }
+                100% { transform: translateX(50px) rotate(${data.rotate}deg); }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+    
+    // Применяем триггеры
+    if (data.triggers && data.triggers.length > 0) {
+        data.triggers.forEach(trigger => {
+            if (trigger.type === 'Move') {
+                textDiv.style.animation = 'displayMove 2s ease-in-out infinite alternate';
+            }
+            if (trigger.type === 'Rotate') {
+                textDiv.style.animation = 'displayPulse 1s ease-in-out infinite';
+            }
+        });
+    }
+    
+    document.body.appendChild(overlay);
+    
+    // Удаляем через 10 секунд
+    setTimeout(() => {
+        overlay.style.transition = 'opacity 0.5s';
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), 500);
+    }, 10000);
+}
+
+// Проверка дисплея при загрузке
+function checkDisplayForUser() {
+    const displayKey = 'gNet1_display_' + currentUserId;
+    const dataStr = localStorage.getItem(displayKey);
+    if (dataStr) {
+        try {
+            const data = JSON.parse(dataStr);
+            showDisplayOverlay(data);
+            localStorage.removeItem(displayKey);
+        } catch(e) {}
+    }
+}
+
+// Добавьте вызов checkDisplayForUser() в initApp()
+function initApp() {
+    loadData();
+    if (checkBanAndShow()) {
+        return;
+    }
+    updateUserUI();
+    renderMessages();
+    initMessage.textContent = '[1] Init... System: Global Chat is loaded.';
+    checkDisplayForUser(); // <-- Добавьте эту строку
+}
+
+        // ---- События ----
+sendBtn.addEventListener('click', sendMessage);
+messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendMessage();
+});
+
+confirmBtn.addEventListener('click', confirmProfile);
+
+moreBtn.addEventListener('click', openMoreModal);
+
+moreBackBtn.addEventListener('click', closeMoreModal);
+adminBackBtn.addEventListener('click', closeMoreModal);
+displayBackBtn.addEventListener('click', () => {
+    displayPanel.style.display = 'none';
+    adminPanel.style.display = 'block';
+});
+
+passwordConfirmBtn.addEventListener('click', handlePasswordConfirm);
+passwordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handlePasswordConfirm();
+});
+
+deleteMessagesBtn.addEventListener('click', deleteAllMessagesOfUser);
+deleteUserBtn.addEventListener('click', deleteUser);
+
+displayToHimBtn.addEventListener('click', openDisplayPanel);
+displayConfirmBtn.addEventListener('click', confirmDisplay);
+
+[colorR, colorG, colorB].forEach(el => {
+    el.addEventListener('input', updateColorPreview);
+});
+
+addTriggerMove.addEventListener('click', () => {
+    displayTriggers.push({ type: 'Move' });
+    updateTriggersList();
+});
+
+addTriggerRotate.addEventListener('click', () => {
+    displayTriggers.push({ type: 'Rotate' });
+    updateTriggersList();
+});
+
+// Drag cursor
+let isDragging = false;
+const gradientBar = cursorPosition.parentElement;
+
+cursorPosition.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    updateCursorPosition(e);
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (isDragging) {
+        updateCursorPosition(e);
+    }
+});
+
+document.addEventListener('mouseup', () => {
+    isDragging = false;
+});
+
+// Закрытие модалки по клику вне окна
+moreModal.addEventListener('click', (e) => {
+    if (e.target === moreModal) {
+        closeMoreModal();
+    }
+});
+
+// ---- Запуск ----
+initApp();
+
+})();
+</script>
+</html>
